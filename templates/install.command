@@ -60,35 +60,38 @@ TARGET_USER="${SUDO_USER:-root}"
 [ "$TARGET_USER" = "root" ] && die "请以普通用户身份运行（不要用 root 直接跑）"
 
 # ---------- 2. 目录与文件 ----------
-say "-- 1/8 安装文件到 $ROOT"
-mkdir -p "$ROOT" || die "无法创建 $ROOT"
-chown root:wheel "$ROOT"; chmod 700 "$ROOT"
+say "-- 1/8 安装文件到 ${ROOT}"
+mkdir -p "${ROOT}" || die "无法创建 ${ROOT}"
+chown root:wheel "${ROOT}"; chmod 700 "${ROOT}"
 for f in agent.py agent.pl tunnel.sh sshd_config selfcheck.sh README.txt; do
-  [ -f "$PAYLOAD/$f" ] && cp -f "$PAYLOAD/$f" "$ROOT/$f"
+  [ -f "$PAYLOAD/$f" ] && cp -f "$PAYLOAD/$f" "${ROOT}/$f"
 done
-cp -f "$PAYLOAD/authorized_keys" "$ROOT/authorized_keys"
-: > "$ROOT/install.log"
-chmod 600 "$ROOT/authorized_keys"; chmod 755 "$ROOT/tunnel.sh" "$ROOT/selfcheck.sh"
-[ -f "$ROOT/agent.py" ] && chmod 755 "$ROOT/agent.py"
-[ -f "$ROOT/agent.pl" ] && chmod 755 "$ROOT/agent.pl"
+cp -f "$PAYLOAD/authorized_keys" "${ROOT}/authorized_keys"
+: > "${ROOT}/install.log"
+chmod 600 "${ROOT}/authorized_keys"; chmod 755 "${ROOT}/tunnel.sh" "${ROOT}/selfcheck.sh"
+[ -f "${ROOT}/agent.py" ] && chmod 755 "${ROOT}/agent.py"
+[ -f "${ROOT}/agent.pl" ] && chmod 755 "${ROOT}/agent.pl"
 
 # 命令通道口令与选型
-AGENT_CMD=""
-if /usr/bin/python3 -c 'import socket' >/dev/null 2>&1; then
-  AGENT_CMD="$ROOT/agent.py"
+AGENT_BIN=""; AGENT_CMD=""; PY3=""
+for c in /usr/bin/python3 "$(command -v python3 2>/dev/null)"; do
+  [ -n "$c" ] && [ -x "$c" ] && "$c" -c 'import socket' >/dev/null 2>&1 && { PY3="$c"; break; }
+done
+if [ -n "$PY3" ]; then
+  AGENT_BIN="$PY3"; AGENT_CMD="${ROOT}/agent.py"
 elif /usr/bin/perl -e 'use IO::Socket::INET' >/dev/null 2>&1; then
-  AGENT_CMD="$ROOT/agent.pl"
+  AGENT_BIN=/usr/bin/perl; AGENT_CMD="${ROOT}/agent.pl"
 fi
 if [ -n "$AGENT_TOKEN" ]; then
-  printf '%s\n' "$AGENT_TOKEN" > "$ROOT/agent.token"; chmod 600 "$ROOT/agent.token"
+  printf '%s\n' "$AGENT_TOKEN" > "${ROOT}/agent.token"; chmod 600 "${ROOT}/agent.token"
 fi
 
 # ---------- 3. 钥匙 ----------
 say "-- 2/8 生成本机钥匙与主机钥"
-[ -f "$ROOT/id_ed25519" ] || ssh-keygen -q -t ed25519 -N '' -C "mac-tunnel@$HOSTNAME_S" -f "$ROOT/id_ed25519" || die "隧道钥匙生成失败"
-[ -f "$ROOT/ssh_host_ed25519_key" ] || ssh-keygen -q -t ed25519 -N '' -C "host@$HOSTNAME_S" -f "$ROOT/ssh_host_ed25519_key" || die "主机钥生成失败"
-chmod 600 "$ROOT/id_ed25519" "$ROOT/ssh_host_ed25519_key"
-PUB="$(cat "$ROOT/id_ed25519.pub")"
+[ -f "${ROOT}/id_ed25519" ] || ssh-keygen -q -t ed25519 -N '' -C "mac-tunnel@$HOSTNAME_S" -f "${ROOT}/id_ed25519" || die "隧道钥匙生成失败"
+[ -f "${ROOT}/ssh_host_ed25519_key" ] || ssh-keygen -q -t ed25519 -N '' -C "host@$HOSTNAME_S" -f "${ROOT}/ssh_host_ed25519_key" || die "主机钥生成失败"
+chmod 600 "${ROOT}/id_ed25519" "${ROOT}/ssh_host_ed25519_key"
+PUB="$(cat "${ROOT}/id_ed25519.pub")"
 ok "钥匙就绪"
 
 # ---------- 4. 云端登记（分配端口） ----------
@@ -105,7 +108,7 @@ else
     for i in 1 2 3; do
       OUT="$(printf '%s\n' "$PUB" | /usr/bin/ssh -i "$BOOT" -o BatchMode=yes -o IdentitiesOnly=yes \
         -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 \
-        -o UserKnownHostsFile="$ROOT/known_hosts" "$JUMP_USER@$JUMP_HOST" "enroll auto $HOSTNAME_S mac" 2>&1)"
+        -o UserKnownHostsFile="${ROOT}/known_hosts" "$JUMP_USER@$JUMP_HOST" "enroll auto $HOSTNAME_S mac" 2>&1)"
       if printf '%s' "$OUT" | grep -q '^OK port='; then
         PORT="$(printf '%s' "$OUT" | sed -n 's/.*port=\([0-9]*\).*/\1/p')"
         REVOKE="$(printf '%s' "$OUT" | sed -n 's/.*revoke=\([0-9a-f]*\).*/\1/p')"
@@ -117,8 +120,8 @@ else
   fi
   if [ "${PORT:-0}" -gt 0 ]; then
     PORT2=$((PORT + 1))
-    printf '%s\n' "$PORT" > "$ROOT/port.txt"
-    printf '%s\n' "$REVOKE" > "$ROOT/revoke.txt"; chmod 600 "$ROOT/revoke.txt"
+    printf '%s\n' "$PORT" > "${ROOT}/port.txt"
+    printf '%s\n' "$REVOKE" > "${ROOT}/revoke.txt"; chmod 600 "${ROOT}/revoke.txt"
     ok "云端已接受，隧道端口 $PORT / $PORT2"
   else
     warn "登记未成功：隧道装上了但连不通，稍后可用 3-repair 重试或联系管理员"
@@ -128,9 +131,9 @@ fi
 
 # ---------- 5. sshd 配置 ----------
 say "-- 4/8 配置本机 sshd（只听 127.0.0.1:2222）"
-sed -e "s|__ROOT__|$ROOT|g" -e "s|__USER__|$TARGET_USER|g" "$ROOT/sshd_config" > "$ROOT/sshd_config.final" || die "sshd_config 生成失败"
-chmod 600 "$ROOT/sshd_config.final"
-/usr/sbin/sshd -t -f "$ROOT/sshd_config.final" || die "sshd 配置检查不通过"
+sed -e "s|__ROOT__|${ROOT}|g" -e "s|__USER__|$TARGET_USER|g" "${ROOT}/sshd_config" > "${ROOT}/sshd_config.final" || die "sshd_config 生成失败"
+chmod 600 "${ROOT}/sshd_config.final"
+/usr/sbin/sshd -t -f "${ROOT}/sshd_config.final" || die "sshd 配置检查不通过"
 ok "sshd 配置检查通过"
 
 # ---------- 6. 三个守护 ----------
@@ -155,21 +158,18 @@ mkplist() { # name program args...
   } > "$out"
   chown root:wheel "$out"; chmod 644 "$out"
   launchctl bootout system "$out" 2>/dev/null
-  launchctl bootstrap system "$out" 2>/dev/null || launchctl load -w "$out" 2>/dev/null
+  launchctl bootstrap system "$out" 2>/dev/null || launchctl load -w "$out" 2>/dev/null || warn "加载 $name 失败"
 }
 
-mkplist com.fzh.sshd /usr/sbin/sshd -D -f "$ROOT/sshd_config.final"
+mkplist com.fzh.sshd /usr/sbin/sshd -D -f "${ROOT}/sshd_config.final"
 if [ -n "$AGENT_CMD" ]; then
-  case "$AGENT_CMD" in
-    *.py) mkplist com.fzh.agent "$AGENT_CMD" --port 2223 --root "$ROOT" ;;
-    *)    mkplist com.fzh.agent "$AGENT_CMD" --port 2223 --root "$ROOT" ;;
-  esac
-  ok "命令通道：$(basename "$AGENT_CMD")"
+  mkplist com.fzh.agent "$AGENT_BIN" "$AGENT_CMD" --port 2223 --root "${ROOT}"
+  ok "命令通道：$(basename "$AGENT_CMD")（$AGENT_BIN）"
 else
   warn "没有可用的 python3 或 perl：命令通道未安装（ssh 仍可用）"
 fi
 if [ "$NO_TUNNEL" = "0" ] && [ "${PORT:-0}" -gt 0 ]; then
-  mkplist com.fzh.tunnel "$ROOT/tunnel.sh"
+  mkplist com.fzh.tunnel "${ROOT}/tunnel.sh"
 fi
 ok "守护已加载"
 
@@ -186,10 +186,10 @@ fi
 
 # ---------- 8. 自检 ----------
 say "-- 6/8 自检"
-bash "$ROOT/selfcheck.sh" 2>&1 | tee -a "$ROOT/install.log"
+bash "${ROOT}/selfcheck.sh" 2>&1 | tee -a "${ROOT}/install.log"
 SC_RC=${PIPESTATUS[0]}
 say "-- 7/8 记录"
-say "  安装目录 $ROOT，日志 /var/log/com.fzh.*.log"
+say "  安装目录 ${ROOT}，日志 /var/log/com.fzh.*.log"
 say "-- 8/8 完成"
 say ""
 say "卸载：双击 uninstall.command"

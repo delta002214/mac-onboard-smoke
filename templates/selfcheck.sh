@@ -26,10 +26,11 @@ else
   chk "3 隧道进程在跑" "$T"
 fi
 
-# 4 命令通道可用
+# 4 命令通道可用（守护起来要一两秒，重试）
 A=0
 if [ -x "$ROOT/agent.py" ] || [ -x "$ROOT/agent.pl" ]; then
-  /usr/bin/python3 - "$ROOT" <<'PY' >/dev/null 2>&1 && A=1
+  for i in $(seq 1 20); do
+    /usr/bin/python3 - "$ROOT" <<'PY' >/dev/null 2>&1 && { A=1; break; }
 import socket,sys,os,base64
 root=sys.argv[1]
 tok=open(os.path.join(root,'agent.token')).read().strip() if os.path.exists(os.path.join(root,'agent.token')) else '1'
@@ -42,6 +43,12 @@ while True:
     l=f.readline().decode()
     if l.startswith('EXIT'): break
 PY
+    sleep 0.5
+  done
+  if [ "$A" != "1" ] && [ -f "$ROOT/agent.log" ]; then
+    echo "  --- agent.log 末尾 ---"
+    tail -5 "$ROOT/agent.log" 2>/dev/null
+  fi
 fi
 chk "4 命令通道可执行" "$A"
 
