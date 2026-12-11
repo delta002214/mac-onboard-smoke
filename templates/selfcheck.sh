@@ -45,10 +45,13 @@ PY
 fi
 chk "4 命令通道可执行" "$A"
 
-# 5 端口登记
-P=0
-[ -s "$ROOT/port.txt" ] && P=1
-chk "5 已分配端口" "$P"
+# 5 端口登记（冒烟模式跳过：不做云端登记）
+if [ "${FZH_SMOKE:-0}" = "1" ]; then
+  chk "5 端口登记（跳过）" 1
+else
+  P=0; [ -s "$ROOT/port.txt" ] && P=1
+  chk "5 已分配端口" "$P"
+fi
 
 # 6 卸载脚本存在（可回滚）
 chk "6 可卸载" "$([ -f /Library/LaunchDaemons/com.fzh.sshd.plist ] && echo 1 || echo 0)"
