@@ -32,8 +32,8 @@ jobs:
       - name: 独立验收
         run: |
           set -x
-          test -d /usr/local/fzh
-          test -f /usr/local/fzh/sshd_config.final
+          sudo test -d /usr/local/fzh
+          sudo test -f /usr/local/fzh/sshd_config.final
           sudo /usr/sbin/sshd -t -f /usr/local/fzh/sshd_config.final
           sudo lsof -nP -iTCP:2222 -sTCP:LISTEN
           sudo lsof -nP -iTCP:2223 -sTCP:LISTEN
