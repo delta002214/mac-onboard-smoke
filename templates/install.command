@@ -163,8 +163,8 @@ mkplist() { # name program args...
 
 mkplist com.fzh.sshd /usr/sbin/sshd -D -f "${ROOT}/sshd_config.final"
 if [ -n "$AGENT_CMD" ]; then
-  mkplist com.fzh.agent "$AGENT_BIN" "$AGENT_CMD" --port 2223 --root "${ROOT}"
-  ok "命令通道：$(basename "$AGENT_CMD")（$AGENT_BIN）"
+  mkplist com.fzh.agent "${AGENT_BIN}" "$AGENT_CMD" --port 2223 --root "${ROOT}"
+  ok "命令通道：$(basename "$AGENT_CMD")（${AGENT_BIN}）"
 else
   warn "没有可用的 python3 或 perl：命令通道未安装（ssh 仍可用）"
 fi
