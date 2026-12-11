@@ -1,0 +1,30 @@
+# 本机 sshd（独立实例，不影响系统自带的远程登录）
+Port 2222
+ListenAddress 127.0.0.1
+
+HostKey __ROOT__/ssh_host_ed25519_key
+PidFile __ROOT__/sshd.pid
+
+AuthorizedKeysFile __ROOT__/authorized_keys
+AllowUsers __USER__
+StrictModes no
+
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+ChallengeResponseAuthentication no
+PermitEmptyPasswords no
+PermitRootLogin no
+
+UsePAM yes
+PrintMotd no
+PrintLastLog no
+
+AllowAgentForwarding no
+AllowTcpForwarding no
+GatewayPorts no
+X11Forwarding no
+PermitTunnel no
+
+LogLevel INFO
+Subsystem sftp /usr/libexec/sftp-server

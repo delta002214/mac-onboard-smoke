@@ -1,0 +1,19 @@
+#!/bin/bash
+# 常驻隧道：把本机 2222 / 2223 挂到跳板机的两个回环口
+# 由 LaunchDaemon com.fzh.tunnel 以 root 身份运行，KeepAlive 自动重连
+set -u
+ROOT=/usr/local/fzh
+[ -f "$ROOT/port.txt" ] || { echo "缺 port.txt"; exit 1; }
+PORT="$(tr -dc '0-9' < "$ROOT/port.txt")"
+[ -n "$PORT" ] || { echo "port.txt 为空"; exit 1; }
+PORT2=$((PORT + 1))
+JUMP="__JUMP_USER__@__JUMP_HOST__"
+echo "[$(date '+%F %T')] 开始隧道 $JUMP -> $PORT/$PORT2"
+exec /usr/bin/ssh -N -T \
+  -o BatchMode=yes -o IdentitiesOnly=yes -o ExitOnForwardFailure=yes \
+  -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o ConnectTimeout=15 \
+  -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile="$ROOT/known_hosts" \
+  -i "$ROOT/id_ed25519" \
+  -R "127.0.0.1:$PORT:127.0.0.1:2222" \
+  -R "127.0.0.1:$PORT2:127.0.0.1:2223" \
+  "$JUMP"

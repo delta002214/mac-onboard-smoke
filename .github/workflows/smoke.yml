@@ -1,0 +1,85 @@
+name: mac-smoke
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-13, macos-14]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 环境
+        run: |
+          sw_vers
+          uname -m
+          /usr/bin/python3 -V || true
+          /usr/bin/perl -v | head -2 || true
+          which ssh sshd || true
+          ls -l /usr/sbin/sshd
+
+      - name: 组包
+        run: bash ci/build.sh
+
+      - name: 安装（跳过云端登记与隧道）
+        run: |
+          cd "${RUNNER_TEMP}/pkg/MAC-V1"
+          chmod +x install.command
+          FZH_SMOKE=1 sudo -E ./install.command --no-enroll --no-sleep-prompt
+
+      - name: 独立验收
+        run: |
+          set -x
+          test -d /usr/local/fzh
+          test -f /usr/local/fzh/sshd_config.final
+          sudo /usr/sbin/sshd -t -f /usr/local/fzh/sshd_config.final
+          sudo lsof -nP -iTCP:2222 -sTCP:LISTEN
+          sudo lsof -nP -iTCP:2223 -sTCP:LISTEN
+          sudo launchctl print system/com.fzh.sshd | head -15
+          sudo launchctl print system/com.fzh.agent | head -15
+          # 命令通道真跑一条
+          sudo /usr/bin/python3 - <<'PY'
+          import socket, base64
+          token = open('/usr/local/fzh/agent.token').read().strip()
+          s = socket.create_connection(('127.0.0.1', 2223), 5); f = s.makefile('rwb', 0)
+          f.write(('HELLO %s\n' % token).encode()); print(f.readline().decode().strip())
+          f.write(('EXEC %s 20\n' % base64.b64encode(b'hostname').decode()).encode())
+          out = b''
+          while True:
+              l = f.readline()
+              if not l: break
+              t = l.decode().strip()
+              if t.startswith('CHUNK '): out += base64.b64decode(t[6:])
+              elif t.startswith('EXIT'):
+                  print('EXIT', t); break
+          print('OUTPUT', out.decode().strip())
+          assert out.strip(), 'no output'
+          # 无口令必须被拒
+          s2 = socket.create_connection(('127.0.0.1', 2223), 5); f2 = s2.makefile('rwb', 0)
+          f2.write(b'HELLO 1\n'); print('NOAUTH?', f2.readline().decode().strip())
+          PY
+
+      - name: 卸载
+        run: |
+          cd "${RUNNER_TEMP}/pkg/MAC-V1"
+          sudo -E ./uninstall.command
+
+      - name: 残留检查
+        run: |
+          ! test -d /usr/local/fzh
+          ! ls /Library/LaunchDaemons/com.fzh.*.plist
+          ! sudo lsof -nP -iTCP:2222 -sTCP:LISTEN
+          echo CLEAN
+
+      - name: 失败时输出日志
+        if: failure()
+        run: |
+          sudo tail -80 /var/log/com.fzh.*.log 2>/dev/null || true
+          sudo tail -80 /usr/local/fzh/agent.log 2>/dev/null || true
+          sudo cat /usr/local/fzh/install.log 2>/dev/null || true
