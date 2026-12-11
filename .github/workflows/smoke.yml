@@ -6,12 +6,8 @@ on:
 
 jobs:
   smoke:
-    name: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15]
-    runs-on: ${{ matrix.os }}
+    name: macos-15
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
