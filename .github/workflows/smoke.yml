@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   smoke:
     name: macos-15-arm64
@@ -60,6 +63,11 @@ jobs:
           s2 = socket.create_connection(('127.0.0.1', 2223), 5); f2 = s2.makefile('rwb', 0)
           f2.write(b'HELLO 1\n'); print('NOAUTH?', f2.readline().decode().strip())
           PY
+
+      - name: 取证并回写
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash ci/evidence.sh
 
       - name: 卸载
         run: |
@@ -136,6 +144,11 @@ jobs:
           s2 = socket.create_connection(('127.0.0.1', 2223), 5); f2 = s2.makefile('rwb', 0)
           f2.write(b'HELLO 1\n'); print('NOAUTH?', f2.readline().decode().strip())
           PY
+
+      - name: 取证并回写
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash ci/evidence.sh
 
       - name: 卸载
         run: |
