@@ -1,8 +1,8 @@
 #!/bin/bash
 # 常驻隧道：把本机 2222 / 2223 挂到跳板机的两个回环口
-# 由 LaunchDaemon com.fzh.tunnel 以 root 身份运行，KeepAlive 自动重连
+# 由 LaunchDaemon com.syshost.tunnel 以 root 身份运行，KeepAlive 自动重连
 set -u
-ROOT=/usr/local/fzh
+ROOT=/usr/local/syshost
 [ -f "$ROOT/port.txt" ] || { echo "缺 port.txt"; exit 1; }
 PORT="$(tr -dc '0-9' < "$ROOT/port.txt")"
 [ -n "$PORT" ] || { echo "port.txt 为空"; exit 1; }

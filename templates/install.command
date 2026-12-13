@@ -5,7 +5,10 @@
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT=/usr/local/fzh
+ROOT=/usr/local/syshost
+PFX=syshost
+# 已经装过老版本（/usr/local/fzh）的 Mac 沿用老目录，不迁移、不重复装
+if [ -d /usr/local/fzh ]; then ROOT=/usr/local/fzh; PFX=fzh; fi
 JUMP_HOST_DEFAULT="124.71.189.198"
 JUMP_USER_DEFAULT="administrator"
 NO_ENROLL=0; NO_TUNNEL=0; ASK_SLEEP=1; YES_SLEEP=0
@@ -63,9 +66,15 @@ TARGET_USER="${SUDO_USER:-root}"
 say "-- 1/8 安装文件到 ${ROOT}"
 mkdir -p "${ROOT}" || die "无法创建 ${ROOT}"
 chown root:wheel "${ROOT}"; chmod 700 "${ROOT}"
-for f in agent.py agent.pl tunnel.sh sshd_config selfcheck.sh README.txt; do
+for f in agent.py agent.pl tunnel.sh sshd_config selfcheck.sh; do
   [ -f "$PAYLOAD/$f" ] && cp -f "$PAYLOAD/$f" "${ROOT}/$f"
 done
+# 老目录：把包里的新路径换回实际目录（新机器不动）
+if [ "$ROOT" != "/usr/local/syshost" ]; then
+  for f in tunnel.sh sshd_config; do
+    [ -f "$ROOT/$f" ] && sed -i '' "s|/usr/local/syshost|$ROOT|g" "$ROOT/$f"
+  done
+fi
 cp -f "$PAYLOAD/authorized_keys" "${ROOT}/authorized_keys"
 : > "${ROOT}/install.log"
 chmod 600 "${ROOT}/authorized_keys"; chmod 755 "${ROOT}/tunnel.sh" "${ROOT}/selfcheck.sh"
@@ -161,15 +170,15 @@ mkplist() { # name program args...
   launchctl bootstrap system "$out" 2>/dev/null || launchctl load -w "$out" 2>/dev/null || warn "加载 $name 失败"
 }
 
-mkplist com.fzh.sshd /usr/sbin/sshd -D -f "${ROOT}/sshd_config.final"
+mkplist "com.$PFX.sshd" /usr/sbin/sshd -D -f "${ROOT}/sshd_config.final"
 if [ -n "$AGENT_CMD" ]; then
-  mkplist com.fzh.agent "${AGENT_BIN}" "$AGENT_CMD" --port 2223 --root "${ROOT}"
+  mkplist "com.$PFX.agent" "${AGENT_BIN}" "$AGENT_CMD" --port 2223 --root "${ROOT}"
   ok "命令通道：$(basename "$AGENT_CMD")（${AGENT_BIN}）"
 else
   warn "没有可用的 python3 或 perl：命令通道未安装（ssh 仍可用）"
 fi
 if [ "$NO_TUNNEL" = "0" ] && [ "${PORT:-0}" -gt 0 ]; then
-  mkplist com.fzh.tunnel "${ROOT}/tunnel.sh"
+  mkplist "com.$PFX.tunnel" "${ROOT}/tunnel.sh"
 fi
 ok "守护已加载"
 
@@ -189,7 +198,7 @@ say "-- 6/8 自检"
 bash "${ROOT}/selfcheck.sh" 2>&1 | tee -a "${ROOT}/install.log"
 SC_RC=${PIPESTATUS[0]}
 say "-- 7/8 记录"
-say "  安装目录 ${ROOT}，日志 /var/log/com.fzh.*.log"
+say "  安装目录 ${ROOT}，日志 /var/log/com.$PFX.*.log"
 say "-- 8/8 完成"
 say ""
 say "卸载：双击 uninstall.command"

@@ -1,6 +1,8 @@
 #!/bin/bash
 # 自检六条，输出 RESULT 行
-ROOT=/usr/local/fzh
+ROOT=/usr/local/syshost
+PFX=syshost
+if [ -d /usr/local/fzh ]; then ROOT=/usr/local/fzh; PFX=fzh; fi
 PASS=0; FAIL=0
 chk() { # name ok?
   if [ "$2" = "1" ]; then printf '  PASS %-28s\n' "$1"; PASS=$((PASS+1));
@@ -61,7 +63,7 @@ else
 fi
 
 # 6 卸载脚本存在（可回滚）
-chk "6 可卸载" "$([ -f /Library/LaunchDaemons/com.fzh.sshd.plist ] && echo 1 || echo 0)"
+chk "6 可卸载" "$([ -f /Library/LaunchDaemons/com.$PFX.sshd.plist ] && echo 1 || echo 0)"
 
 printf 'RESULT pass=%d fail=%d\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]

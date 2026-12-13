@@ -7,11 +7,9 @@ OUT="${RUNNER_TEMP:-/tmp}/pkg"
 rm -rf "$OUT"; mkdir -p "$OUT/MAC-V1/payload"
 D="$OUT/MAC-V1"
 
-sed 's|__ROOT__|/usr/local/fzh|g' "$ROOT/templates/sshd_config.in" > "$D/payload/sshd_config"
+sed 's|__ROOT__|/usr/local/syshost|g' "$ROOT/templates/sshd_config.in" > "$D/payload/sshd_config"
 sed -e 's|__JUMP_USER__|administrator|g' -e 's|__JUMP_HOST__|127.0.0.1|g' \
     "$ROOT/templates/tunnel.sh.in" > "$D/payload/tunnel.sh"
-sed -e 's|__VER__|1|g' -e 's|__DATE__|ci|g' -e 's|__JUMP__|127.0.0.1|g' \
-    "$ROOT/templates/README.txt.in" > "$D/payload/README.txt"
 
 cp "$ROOT/templates/install.command" "$D/install.command"
 cp "$ROOT/templates/uninstall.command" "$D/uninstall.command"

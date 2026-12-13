@@ -7,7 +7,7 @@ use IO::Socket::INET;
 use MIME::Base64 qw(encode_base64 decode_base64);
 use POSIX qw(:sys_wait_h);
 
-my ($port, $bind, $root) = (2223, '127.0.0.1', '/usr/local/fzh');
+my ($port, $bind, $root) = (2223, '127.0.0.1', '/usr/local/syshost');
 my @argv = @ARGV;
 while (@argv) {
     my $a = shift @argv;

@@ -123,7 +123,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=2223)
     ap.add_argument("--bind", default="127.0.0.1")
-    ap.add_argument("--root", default="/usr/local/fzh")
+    ap.add_argument("--root", default="/usr/local/syshost")
     ap.add_argument("--token", default="")
     args = ap.parse_args()
 
@@ -133,7 +133,7 @@ def main():
         with open(tf, "r", encoding="utf-8") as f:
             token = f.read().strip()
 
-    log = logging.getLogger("fzh-agent")
+    log = logging.getLogger("syshost-agent")
     log.setLevel(logging.INFO)
     try:
         h = logging.handlers.RotatingFileHandler(
