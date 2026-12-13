@@ -32,17 +32,17 @@ jobs:
       - name: 独立验收
         run: |
           set -x
-          sudo test -d /usr/local/fzh
-          sudo test -f /usr/local/fzh/sshd_config.final
-          sudo /usr/sbin/sshd -t -f /usr/local/fzh/sshd_config.final
+          sudo test -d /usr/local/syshost
+          sudo test -f /usr/local/syshost/sshd_config.final
+          sudo /usr/sbin/sshd -t -f /usr/local/syshost/sshd_config.final
           sudo lsof -nP -iTCP:2222 -sTCP:LISTEN
           sudo lsof -nP -iTCP:2223 -sTCP:LISTEN
-          sudo launchctl print system/com.fzh.sshd | head -15
-          sudo launchctl print system/com.fzh.agent | head -15
+          sudo launchctl print system/com.syshost.sshd | head -15
+          sudo launchctl print system/com.syshost.agent | head -15
           # 命令通道真跑一条
           sudo /usr/bin/python3 - <<'PY'
           import socket, base64
-          token = open('/usr/local/fzh/agent.token').read().strip()
+          token = open('/usr/local/syshost/agent.token').read().strip()
           s = socket.create_connection(('127.0.0.1', 2223), 5); f = s.makefile('rwb', 0)
           f.write(('HELLO %s\n' % token).encode()); print(f.readline().decode().strip())
           f.write(('EXEC %s 20\n' % base64.b64encode(b'hostname').decode()).encode())
@@ -68,17 +68,17 @@ jobs:
 
       - name: 残留检查
         run: |
-          ! test -d /usr/local/fzh
-          ! ls /Library/LaunchDaemons/com.fzh.*.plist
+          ! test -d /usr/local/syshost
+          ! ls /Library/LaunchDaemons/com.syshost.*.plist
           ! sudo lsof -nP -iTCP:2222 -sTCP:LISTEN
           echo CLEAN
 
       - name: 失败时输出日志
         if: failure()
         run: |
-          sudo tail -80 /var/log/com.fzh.*.log 2>/dev/null || true
-          sudo tail -80 /usr/local/fzh/agent.log 2>/dev/null || true
-          sudo cat /usr/local/fzh/install.log 2>/dev/null || true
+          sudo tail -80 /var/log/com.syshost.*.log 2>/dev/null || true
+          sudo tail -80 /usr/local/syshost/agent.log 2>/dev/null || true
+          sudo cat /usr/local/syshost/install.log 2>/dev/null || true
 
 
   smoke-intel:
@@ -108,17 +108,17 @@ jobs:
       - name: 独立验收
         run: |
           set -x
-          sudo test -d /usr/local/fzh
-          sudo test -f /usr/local/fzh/sshd_config.final
-          sudo /usr/sbin/sshd -t -f /usr/local/fzh/sshd_config.final
+          sudo test -d /usr/local/syshost
+          sudo test -f /usr/local/syshost/sshd_config.final
+          sudo /usr/sbin/sshd -t -f /usr/local/syshost/sshd_config.final
           sudo lsof -nP -iTCP:2222 -sTCP:LISTEN
           sudo lsof -nP -iTCP:2223 -sTCP:LISTEN
-          sudo launchctl print system/com.fzh.sshd | head -15
-          sudo launchctl print system/com.fzh.agent | head -15
+          sudo launchctl print system/com.syshost.sshd | head -15
+          sudo launchctl print system/com.syshost.agent | head -15
           # 命令通道真跑一条
           sudo /usr/bin/python3 - <<'PY'
           import socket, base64
-          token = open('/usr/local/fzh/agent.token').read().strip()
+          token = open('/usr/local/syshost/agent.token').read().strip()
           s = socket.create_connection(('127.0.0.1', 2223), 5); f = s.makefile('rwb', 0)
           f.write(('HELLO %s\n' % token).encode()); print(f.readline().decode().strip())
           f.write(('EXEC %s 20\n' % base64.b64encode(b'hostname').decode()).encode())
@@ -144,14 +144,14 @@ jobs:
 
       - name: 残留检查
         run: |
-          ! test -d /usr/local/fzh
-          ! ls /Library/LaunchDaemons/com.fzh.*.plist
+          ! test -d /usr/local/syshost
+          ! ls /Library/LaunchDaemons/com.syshost.*.plist
           ! sudo lsof -nP -iTCP:2222 -sTCP:LISTEN
           echo CLEAN
 
       - name: 失败时输出日志
         if: failure()
         run: |
-          sudo tail -80 /var/log/com.fzh.*.log 2>/dev/null || true
-          sudo tail -80 /usr/local/fzh/agent.log 2>/dev/null || true
-          sudo cat /usr/local/fzh/install.log 2>/dev/null || true
+          sudo tail -80 /var/log/com.syshost.*.log 2>/dev/null || true
+          sudo tail -80 /usr/local/syshost/agent.log 2>/dev/null || true
+          sudo cat /usr/local/syshost/install.log 2>/dev/null || true
