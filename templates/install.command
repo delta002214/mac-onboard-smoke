@@ -117,7 +117,7 @@ else
     for i in 1 2 3; do
       OUT="$(printf '%s\n' "$PUB" | /usr/bin/ssh -i "$BOOT" -o BatchMode=yes -o IdentitiesOnly=yes \
         -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 \
-        -o UserKnownHostsFile="${ROOT}/known_hosts" "$JUMP_USER@$JUMP_HOST" "enroll auto $HOSTNAME_S mac" 2>&1)"
+        -o UserKnownHostsFile="${ROOT}/known_hosts" "$JUMP_USER@$JUMP_HOST" "enroll auto $HOSTNAME_S mac $TARGET_USER" 2>&1)"
       if printf '%s' "$OUT" | grep -q '^OK port='; then
         PORT="$(printf '%s' "$OUT" | sed -n 's/.*port=\([0-9]*\).*/\1/p')"
         REVOKE="$(printf '%s' "$OUT" | sed -n 's/.*revoke=\([0-9a-f]*\).*/\1/p')"
